@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ギフティングランキング</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: #0f0f0f;
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+      color: #ffd700;
+      letter-spacing: 0.05em;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      padding: 8px 20px;
+      border: 2px solid #444;
+      border-radius: 20px;
+      background: transparent;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .tab:hover { border-color: #ffd700; color: #ffd700; }
+
+    .tab.active {
+      background: #ffd700;
+      border-color: #ffd700;
+      color: #000;
+      font-weight: bold;
+    }
+
+    .ranking {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      background: #1a1a1a;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      gap: 14px;
+    }
+
+    .rank-num {
+      font-size: 1.2rem;
+      font-weight: bold;
+      width: 36px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .rank-1 .rank-num { color: #ffd700; font-size: 1.5rem; }
+    .rank-2 .rank-num { color: #c0c0c0; font-size: 1.3rem; }
+    .rank-3 .rank-num { color: #cd7f32; font-size: 1.2rem; }
+
+    .rank-name {
+      flex: 1;
+      font-size: 1rem;
+    }
+
+    .rank-points {
+      font-size: 0.95rem;
+      color: #ffd700;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .updated {
+      text-align: center;
+      color: #555;
+      font-size: 0.8rem;
+      margin-top: 20px;
+    }
+
+    .loading {
+      text-align: center;
+      color: #555;
+      padding: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>ギフティングランキング</h1>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="ranking" id="ranking"><p class="loading">読み込み中...</p></div>
+  <p class="updated" id="updated"></p>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxhVtN5_qPcqWZfIfD2DkDg9MFhAfgaHXUkFaow2BeTUAbBhCVyOobLPIeuzA8wQ2c0/exec';
+    const PLAYERS = ['A選手', 'B選手', 'C選手', 'D選手'];
+    const MEDALS = ['🥇', '🥈', '🥉'];
+
+    let data = {};
+    let currentPlayer = PLAYERS[0];
+
+    // タブ生成
+    const tabsEl = document.getElementById('tabs');
+    PLAYERS.forEach(function(player) {
+      const btn = document.createElement('button');
+      btn.className = 'tab' + (player === currentPlayer ? ' active' : '');
+      btn.textContent = player;
+      btn.onclick = function() {
+        currentPlayer = player;
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        btn.classList.add('active');
+        renderRanking();
+      };
+      tabsEl.appendChild(btn);
+    });
+
+    // ランキング表示
+    function renderRanking() {
+      const rankingEl = document.getElementById('ranking');
+      const list = data[currentPlayer];
+
+      if (!list || list.length === 0) {
+        rankingEl.innerHTML = '<p class="loading">データがありません</p>';
+        return;
+      }
+
+      rankingEl.innerHTML = list.map(function(item) {
+        const medal = MEDALS[item.rank - 1] || item.rank + '位';
+        const rankClass = item.rank <= 3 ? 'rank-' + item.rank : '';
+        const points = Number(item.points).toLocaleString();
+        return `
+          <div class="rank-item ${rankClass}">
+            <div class="rank-num">${medal}</div>
+            <div class="rank-name">${item.name}</div>
+            <div class="rank-points">${points} pt</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // データ取得
+    function fetchData() {
+      fetch(API_URL)
+        .then(function(res) { return res.json(); })
+        .then(function(json) {
+          data = json;
+          renderRanking();
+          const now = new Date();
+          document.getElementById('updated').textContent =
+            '最終更新: ' + now.toLocaleTimeString('ja-JP');
+        })
+        .catch(function(err) {
+          console.error(err);
+          document.getElementById('updated').textContent = '取得エラー。再試行中...';
+        });
+    }
+
+    fetchData();
+    setInterval(fetchData, 30000); // 30秒ごとに自動更新
+  </script>
+
+</body>
+</html>
